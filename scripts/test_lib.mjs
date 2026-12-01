@@ -489,6 +489,30 @@ test('tabPref: a tab that never chose keeps what it started with (pin) even when
   assert.equal(TP.readTabPref('robotapp_plan_only'), '1')
 })
 
+// ── gridColumns: images per row of the camera grid, default 2, remembered in localStorage ──
+const GC = await load('gridColumns')
+test('gridColumns: nothing saved gives 2 columns', () => {
+  globalThis.localStorage = mkStore()
+  assert.equal(GC.readGridColumns(), 2)
+})
+test('gridColumns: the choice is remembered for the next visit', () => {
+  const local = mkStore()                                      // the same browser storage across two visits
+  globalThis.localStorage = local
+  GC.writeGridColumns(4)
+  assert.equal(GC.readGridColumns(), 4)
+})
+test('gridColumns: unusable or out-of-range saved values fall back or clamp', () => {
+  const local = mkStore()
+  globalThis.localStorage = local
+  for (const bad of ['', 'abc', '2.5', 'NaN']) { local.setItem(GC.GRID_COLUMNS_KEY, bad); assert.equal(GC.readGridColumns(), 2, bad) }
+  local.setItem(GC.GRID_COLUMNS_KEY, '0'); assert.equal(GC.readGridColumns(), 1)     // below the minimum
+  local.setItem(GC.GRID_COLUMNS_KEY, '99'); assert.equal(GC.readGridColumns(), 6)    // above the maximum
+})
+test('gridColumns: blocked storage does not throw and gives the default', () => {
+  globalThis.localStorage = { getItem() { throw new Error('blocked') }, setItem() { throw new Error('blocked') } }
+  assert.equal(GC.readGridColumns(), 2)
+  assert.doesNotThrow(() => GC.writeGridColumns(3))
+})
 
 // ── lib/robotLanguages.ts: the picker's languages and the default come from the robot's manifest ──────────
 const ko = { robot: 'kaair', language: 'ko', languages: ['ko', 'en'], supported: ['ko', 'en', 'ja'], declared: true }

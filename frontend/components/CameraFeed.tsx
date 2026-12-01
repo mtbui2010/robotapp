@@ -7,6 +7,7 @@ import type { ClientEntry } from '../lib/types'
 import CameraCell from './CameraCell'
 import { decodeRawDepth, encode16BitGrayPng, downloadBlob } from '../lib/depthPng'
 import { captureName, captureStamp } from '../lib/captureName'
+import { GRID_COLUMNS_DEFAULT, GRID_COLUMNS_OPTIONS, readGridColumns, writeGridColumns } from '../lib/gridColumns'
 
 type Channel = 'rgb' | 'depth'
 type DepthMode = 'colored' | 'raw'
@@ -102,6 +103,10 @@ export default function CameraFeed({ clients, logImage, onClearLog, toolbarSlot 
 
   // ── Layout (tab | grid) ───────────────────────────────────────────────────
   const [layout, setLayout] = useState<Layout>('grid')
+  // Images per row in grid mode: starts at the default (so server and first client render match), then the saved choice is read.
+  const [columns, setColumns] = useState<number>(GRID_COLUMNS_DEFAULT)
+  useEffect(() => { setColumns(readGridColumns()) }, [])
+  const pickColumns = (n: number) => { setColumns(n); writeGridColumns(n) }   // show it now and remember it
 
   // ── Observe tab (operator's local webcam, live only) ──────────────────────
   const [observeOn, setObserveOn] = useState(false)
@@ -725,6 +730,16 @@ export default function CameraFeed({ clients, logImage, onClearLog, toolbarSlot 
             className={`px-2 py-0.5 ${layout === 'grid' ? 'bg-blue-600 text-white' : 'text-gray-500 hover:text-gray-700'}`}
           >Grid</button>
         </div>
+        {/* Images per row of the grid (remembered for the next visit) */}
+        {layout === 'grid' && (
+          <label className="flex items-center gap-1 text-[11px] text-gray-500 mr-1 self-center" title="Images per row in the grid">
+            Columns
+            <select value={columns} onChange={e => pickColumns(Number(e.target.value))} data-testid="grid-columns"
+              className="text-[11px] text-gray-600 bg-gray-100 border border-gray-200 rounded px-1 py-0.5">
+              {GRID_COLUMNS_OPTIONS.map(n => <option key={n} value={n}>{n}</option>)}
+            </select>
+          </label>
+        )}
 
         {/* ONE drop list for every view (was a chip per camera): Tab layout picks the one shown, Grid layout ticks the ones shown;
             the webcam used as 'observe' is switched on here too. Rows of cameras can be dragged to reorder. */}
@@ -794,7 +809,7 @@ export default function CameraFeed({ clients, logImage, onClearLog, toolbarSlot 
             Select tabs (checkboxes) to show in the grid
           </div>
         ) : (
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
             {gridTabs.map(id => {
               // Drag wrapper props shared by every grid cell (reorders gridIds).
               const dragProps = {

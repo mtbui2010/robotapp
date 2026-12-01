@@ -6,6 +6,10 @@ in `CLAUDE.md`, mixed with the specs. The full text of each entry is still in th
 line, link. Undated features (Cancel / Stop, camera streaming, Robot State, plan skills, skill and location
 aliases, planner guides) predate the dated notes; see their docs.
 
+## 2026-12-02
+
+- **Columns in the camera grid.** A **Columns** picker (1 to 6, default 2) sets how many images the grid shows side by side; it is remembered for the next visit. Doc [camera streaming](features/camera-streaming.md).
+
 ## 2026-12-01
 
 - **`make run` with its own node env.** `make run` (alias `run-frontend`) creates the conda env `rapp` (nodejs=20) and runs `npm install` when missing, stops only our previous run on the port by pid file `.run.<PORT>.pid` (a foreign process is reported, never killed), then starts `next dev -p $(PORT)`; `make terminate` uses the same stop. Choose the env with `CONDA_ENV`, `ENV_PREFIX`, `USE_EXISTING`, `USE_CURRENT`, `NODE`; `AUTO_INSTALL=0` and `RESTART=0` skip steps. New bash-only test `make test-make` joins `make ci`. Doc [commands](commands.md).

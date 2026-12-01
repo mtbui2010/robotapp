@@ -67,3 +67,9 @@ device list is cleared when the robot is picked, so its cameras are neither draw
 
 There is no Connect button. The panel connects when it opens, picking a robot connects to it (an unreachable robot is rolled back to the previous one),
 and while the active robot does not answer it tries again every 5 s (the badge shows `Unreachable` until it does).
+
+## Images per row in the grid
+
+In Grid layout the toolbar has a **Columns** picker (1 to 6; default 2). The choice is saved in the browser (`localStorage` key
+`robotapp_grid_columns`, one value for all tabs of the browser) and read again when the page opens, so the next visit starts with it. A missing,
+non-numeric or out-of-range saved value gives 2 (or the nearest limit). Code and tests: `lib/gridColumns.ts`, `scripts/test_lib.mjs`.
