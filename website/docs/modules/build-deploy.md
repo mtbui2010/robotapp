@@ -75,21 +75,23 @@ Source: [`Makefile:37-54`](https://github.com/mtbui2010/robotapp/blob/4a810a3717
 
 | Target | What it does | Needs | Writes |
 |---|---|---|---|
-| `install`, `install-frontend` | `npm install` in `frontend/` | Node, npm, network | `frontend/node_modules/` |
-| `run-frontend` | `npm run dev -- -p 3007`: the dev server | `node_modules` | `frontend/.next/` |
-| `terminate` | `fuser -k 3007/tcp`: frees port 3007 | `fuser` | nothing |
+| `install` | `scripts/ensure_env.sh`: conda env `rapp` (nodejs=20) when missing, node >= 18.17 check, `npm install` when needed | conda or `USE_CURRENT=1`, network | the env, `frontend/node_modules/` |
+| `install-frontend` | `npm install` in `frontend/` | Node, npm, network | `frontend/node_modules/` |
+| `run`, `run-frontend` | `ensure-env`, stop our previous run (pid file), then `next dev -p 3007` | `node_modules` (made by `ensure-env`) | `frontend/.next/`, `.run.3007.pid` |
+| `terminate` | `scripts/dev_server.sh stop 3007`: kills only the pid in `.run.3007.pid` and its children | `lsof`, `fuser`, `ss` or `netstat` | nothing |
+| `test-make` | `scripts/test_make_run.sh`: bash-only test of the three targets above with a fake conda, node and npm | bash | a temp folder |
 | `build-frontend` | `npm run build` (`next build`) | `node_modules` | `.next/`, `out/` |
 | `check-deps` | Fails with a message unless `node_modules/.bin/tsc` exists | - | nothing |
 | `lint` | `node scripts/lint.mjs` ([lint](lint.md)) | `check-deps` | nothing |
 | `typecheck` | `tsc --noEmit -p .` in `frontend/` | `check-deps` | `tsconfig.tsbuildinfo` |
 | `unit` | `node --test-reporter=spec scripts/test_lib.mjs` ([tests](tests.md)) | `check-deps` | a temp folder |
 | `smoke` | `next build`, then checks that `out/index.html` holds `<html` | `check-deps` | `.next/`, `out/` |
-| `ci` | `lint`, `typecheck`, `unit`, `smoke`, in that order | `check-deps` | as its parts |
+| `ci` | `test-make`, `lint`, `typecheck`, `unit`, `smoke`, in that order | `check-deps` | as its parts |
 | `gen-types` | Runs `scripts/gen_types.sh`: dumps the OpenAPI of a `robot_agent` checkout to `frontend/lib/generated/openapi.json` | A `robot_agent` checkout with FastAPI; pass `ROBOT_AGENT_DIR` and `PYTHON` | the OpenAPI file |
 | `deploy` | Builds, then uploads `out/` to a static host. The host login comes from an environment variable | Network and a token | `.next/`, `out/` |
 | `deploy-status` | Asks the host about the published site | Network and a token | nothing |
 
-`make ci` (`Makefile:54`) runs `unit` as well. `docs/rules.md` section 4 lists `ci` without it.
+`make ci` runs `test-make` first, then `lint`, `typecheck`, `unit`, `smoke`; `docs/rules.md` section 4 lists the same.
 
 `make typecheck` uses `incremental: true` (`tsconfig.json:15`), so it writes `frontend/tsconfig.tsbuildinfo`. That file is ignored by git and does no harm.
 
@@ -105,10 +107,10 @@ Two places set the port of `next dev`:
 
 | Where | Command | Port |
 |---|---|---|
-| `Makefile:15` | `npm run dev -- -p 3007` | 3007 |
+| `Makefile` (`run`) | `next dev -p $(PORT)`, `PORT` defaults to 3007 | 3007 |
 | `frontend/package.json:6` | `"dev": "next dev --port 3001"` | 3001 |
 
-`make run-frontend` runs the npm script with `-p 3007` added after it, so `next dev` receives `--port 3001 -p 3007`. Which of the two it uses was not run here. The README and `make terminate` both say 3007; when you start the server, read the address it prints.
+`make run` (and its alias `make run-frontend`) starts `next dev -p $(PORT)` directly and does not go through the npm script, so only the `PORT` variable sets the port: 3007 by default, `PORT=3010` to change it. `npm run dev` started by hand uses 3001. `make terminate` stops the same `PORT`. Not run here: no `node` on the machine that wrote this change; the target was checked with `make -n` and a fake node.
 
 ## The docs workflow
 
@@ -120,7 +122,8 @@ Two places set the port of `next dev`:
 |---|---|
 | `node scripts/lint.mjs`, the unit tests, `tsc --noEmit -p . --incremental false` | Yes, all exit 0; see [lint](lint.md), [tests](tests.md) and [Getting started](../getting-started.md) |
 | `make smoke`, `make build-frontend`, `next build` | No: they write `.next/` and `out/` |
-| `make run-frontend` | No |
+| `make run` / `make run-frontend` | No |
+| `make test-make` | Yes, with a fake conda, node and npm (44 checks; no real conda, npm or next) |
 | `make gen-types` | No: needs a `robot_agent` checkout |
 | `make deploy`, `make deploy-status` | No: network and token |
 

@@ -80,9 +80,13 @@ The UI tier of a three-mode robot stack (UI / CLI / Python API). Talks to
 ## Local dev
 
 ```bash
-make install            # npm install in frontend/
-make run-frontend       # next dev on http://localhost:3007
+make run                # node env (conda 'rapp', nodejs=20) + npm install when missing, stop our previous run, next dev on http://localhost:3007
+make install            # the same env creation, explicit (make run does it by itself)
 ```
+
+`make run-frontend` is an alias of `make run`. Choose the env: `CONDA_ENV=name`, `ENV_PREFIX=/path`,
+`USE_CURRENT=1` (the `node` already on PATH), `NODE=/path/to/node`, `USE_EXISTING=1` (never create);
+`PORT=3010`, `RESTART=0`, `AUTO_INSTALL=0`. Needs node >= 18.17. Details: [docs/commands.md](docs/commands.md).
 
 Point the dashboard at a running `robot_agent` (e.g. `http://192.168.1.42:8001`)
 via the **Device** panel. The active robot URL is persisted per browser.

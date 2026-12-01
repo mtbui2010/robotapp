@@ -1,58 +1,104 @@
+# robotapp: dashboard (Next.js, frontend/). Run `make` targets from the repo root.
+#
+#   make run                 start the dev server on http://localhost:$(PORT) (foreground; Ctrl+C stops it).
+#                            = ensure-env -> stop OUR previous run on the port (pid file) -> next dev -p $(PORT)
+#   make run-frontend        alias of run
+#   make install             create the node env (default conda env 'rapp', nodejs=20) + npm install; `make run`
+#                            and the ci targets do the same by themselves when it is missing (AUTO_INSTALL=0 stops that)
+#   make terminate           stop our dev server on $(PORT)
+#   make ci                  test-make + lint + typecheck + unit + smoke    (build-frontend, deploy: below)
+#
+# Variables (command line or environment; same words as kcare_robot's `make install`):
+#   PORT=3007                dev server port (a pid file .run.$(PORT).pid marks OUR process; a foreign one is
+#                            reported, never killed)
+#   RESTART=0                do not stop the previous run first (a busy port is then reported)
+#   AUTO_INSTALL=0           do not create the env / npm install by themselves ('frontend/node_modules missing: run make install')
+#   CONDA_ENV=name           conda env by name (default rapp; created when absent unless USE_EXISTING=1)
+#   ENV_PREFIX=/path/env     conda env by path
+#   USE_EXISTING=1           never create the env; fail with the list of envs when it is absent
+#   USE_CURRENT=1            use the `node` already on PATH (nvm, system, activated env); never creates anything
+#   NODE=/path/to/node       that exact node (implies USE_CURRENT=1)
+#   FORCE=1                  allow conda base / the system node (refused otherwise)
+# node must be >= 18.17 (Next 14). Details: scripts/ensure_env.sh, scripts/dev_server.sh, docs/commands.md.
 SHELL := /bin/bash
 ROOT  := $(shell pwd)
 ROBOT_AGENT_DIR ?= $(ROOT)/../robot_agent
 PYTHON          ?= python3
+PORT            ?= 3007
+RESTART         ?= 1
+AUTO_INSTALL    ?= 1
 
 # Cloudflare Pages project
 CF_PROJECT      := robotapp
 CF_ACCOUNT_ID   := 1efcf45616f03bd51d275417c690a3e5
 CF_DOMAIN       := robot.aistations.org
 
-.PHONY: run-frontend install-frontend install terminate build-frontend deploy deploy-status \
-        lint typecheck unit smoke ci gen-types check-deps
+ENSURE    := $(ROOT)/scripts/ensure_env.sh
+DEV       := $(ROOT)/scripts/dev_server.sh
+# put the chosen env's bin dir first on PATH for one command ("bin" prints "<dir>:" or nothing)
+WITH_NODE := PATH="$$($(ENSURE) bin)$$PATH"
 
-run-frontend:
-	cd $(ROOT)/frontend && npm run dev -- -p 3007
+.PHONY: run run-frontend install-frontend install ensure-env terminate build-frontend deploy deploy-status \
+        lint typecheck unit smoke ci gen-types check-deps test-make
+
+ifeq ($(AUTO_INSTALL),0)
+ensure-env: ; @true
+else
+ensure-env:
+	@$(ENSURE) ensure
+endif
+
+run: ensure-env check-deps
+ifneq ($(RESTART),0)
+	@$(DEV) stop $(PORT)
+endif
+	cd $(ROOT)/frontend && $(WITH_NODE) $(DEV) start $(PORT) $(ROOT)/frontend/node_modules/.bin/next dev -p $(PORT)
+
+run-frontend: run
 
 install-frontend:
-	cd $(ROOT)/frontend && npm install
+	cd $(ROOT)/frontend && $(WITH_NODE) npm install
 
-install: install-frontend
+install:
+	@$(ENSURE) ensure
 
 terminate:
-	-fuser -k 3007/tcp 2>/dev/null || true
-	@echo "Terminated frontend (3007)"
+	@$(DEV) stop $(PORT)
 
-build-frontend:
-	cd $(ROOT)/frontend && npm run build
+build-frontend: ensure-env
+	cd $(ROOT)/frontend && $(WITH_NODE) npm run build
 
-# ── CI: lint + typecheck + smoke (no backend, no network, no dev server) ─────
-# Needs frontend/node_modules (`make install`; a symlink to another checkout's
-# node_modules works too).
+# ── CI: test-make + lint + typecheck + unit + smoke (no backend, no network, no dev server) ──
+# Needs frontend/node_modules (ensure-env makes it; a symlink to another checkout's
+# node_modules works too). test-make needs only bash.
 FE_BIN := $(ROOT)/frontend/node_modules/.bin
 
-check-deps:
+check-deps: ensure-env
 	@test -x $(FE_BIN)/tsc || { echo "frontend/node_modules missing: run 'make install' (or symlink one)"; exit 1; }
+
+# Bash-only test of make run / ensure_env.sh / dev_server.sh with a fake conda, node and npm.
+test-make:
+	bash $(ROOT)/scripts/test_make_run.sh
 
 # Repo rules (scripts/lint.mjs: endpoints in OpenAPI, HTTP only in lib/api.ts,
 # no new bundled robot data, workaround tags inventoried) + ESLint when installed.
 lint: check-deps
-	node $(ROOT)/scripts/lint.mjs
+	$(WITH_NODE) node $(ROOT)/scripts/lint.mjs
 
 typecheck: check-deps
-	cd $(ROOT)/frontend && $(FE_BIN)/tsc --noEmit -p .
+	cd $(ROOT)/frontend && $(WITH_NODE) $(FE_BIN)/tsc --noEmit -p .
 
 # Unit tests of the pure lib modules (planView replayed on recorded event files, chatMic): scripts/test_lib.mjs;
 # the Fleet tab (fleetView, the fleet client with a fake fetch / WebSocket): scripts/test_fleet.mjs
 unit: check-deps
-	node --test --test-reporter=spec $(ROOT)/scripts/test_lib.mjs $(ROOT)/scripts/test_fleet.mjs $(ROOT)/scripts/test_sessions.mjs $(ROOT)/scripts/test_repeat.mjs
+	$(WITH_NODE) node --test --test-reporter=spec $(ROOT)/scripts/test_lib.mjs $(ROOT)/scripts/test_fleet.mjs $(ROOT)/scripts/test_sessions.mjs $(ROOT)/scripts/test_repeat.mjs
 
 # Static export must build and produce the page (runs without a robot).
 smoke: check-deps
-	cd $(ROOT)/frontend && NEXT_TELEMETRY_DISABLED=1 $(FE_BIN)/next build
+	cd $(ROOT)/frontend && NEXT_TELEMETRY_DISABLED=1 $(WITH_NODE) $(FE_BIN)/next build
 	@grep -q '<html' $(ROOT)/frontend/out/index.html && echo "smoke: out/index.html ok"
 
-ci: lint typecheck unit smoke
+ci: test-make lint typecheck unit smoke
 
 # Refresh frontend/lib/generated/openapi.json (+ openapi.d.ts when
 # openapi-typescript is installed) from a robot_agent checkout.

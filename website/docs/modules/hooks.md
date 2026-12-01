@@ -101,7 +101,7 @@ These do not call a polling endpoint. They are listed so that the name is easy t
 
 ## Dev port
 
-Where the page is served while you work on a hook is not the same in the two files that set it. `frontend/package.json` has `"dev": "next dev --port 3001"`. The `run-frontend` target in the `Makefile` runs `npm run dev -- -p 3007`. A comment in `lib/clipboard.ts` also names port 3007. Which port wins when the `make` target is used was not run here; check the line the dev server prints when it starts.
+Where the page is served while you work on a hook is not the same in the two files that set it. `frontend/package.json` has `"dev": "next dev --port 3001"`. The `run` target (alias `run-frontend`) in the `Makefile` runs `next dev -p $(PORT)` directly, port 3007 by default, so the 3001 of the npm script does not apply to it. A comment in `lib/clipboard.ts` also names port 3007.
 
 ## Edge cases and failure modes
 

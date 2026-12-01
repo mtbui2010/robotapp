@@ -9,19 +9,19 @@ The dashboard is a Next.js 14 web app that talks to the `robot_agent` backend. T
 flowchart LR
   A[clone the repo] --> B[make install]
   B --> C[make lint / typecheck / unit]
-  C --> D[make run-frontend]
+  C --> D[make run]
   D -->|needs a backend| E[dashboard in a browser]
 ```
 
 ## 1. Install
 
-You need Node.js with npm. The repo sets no required version; the checks below ran on Node v22.23.3. From the repo root:
+You need Node.js with npm, version 18.17 or newer (Next 14). The checks below ran on Node v22.23.3. From the repo root:
 
 ```bash
 make install
 ```
 
-This runs `npm install` in `frontend/` and fills `frontend/node_modules/`. Not run here: it needs the network. Every other check refuses to start without it. `make lint` stops with this message when `frontend/node_modules/.bin/tsc` is missing:
+This creates the conda env `rapp` with `nodejs=20` when it is missing, then runs `npm install` in `frontend/` and fills `frontend/node_modules/`. `make run` and the check targets do the same by themselves when `node_modules` is missing. To use a node you already have: `make install USE_CURRENT=1` (or `NODE=/path/to/node`, `CONDA_ENV=name`, `ENV_PREFIX=/path`, `USE_EXISTING=1`). Not run here: it needs the network. With `AUTO_INSTALL=0` the checks refuse to start without `node_modules`; `make lint` then stops with this message when `frontend/node_modules/.bin/tsc` is missing:
 
 ```
 frontend/node_modules missing: run 'make install' (or symlink one)
@@ -31,13 +31,13 @@ frontend/node_modules missing: run 'make install' (or symlink one)
 
 | Target | Use it to | Needs a backend |
 |---|---|---|
-| `make install` | install the npm packages | no |
+| `make install` | create the node env (conda `rapp`) and install the npm packages | no |
 | `make lint` | check the repo rules ([lint](modules/lint.md)) | no |
 | `make typecheck` | type-check the TypeScript | no |
 | `make unit` | run the unit tests ([tests](modules/tests.md)) | no |
 | `make smoke` | build the static export and check `out/index.html` | no |
-| `make ci` | `lint`, `typecheck`, `unit`, `smoke` in order | no |
-| `make run-frontend` | start the dev server | to see data, yes |
+| `make ci` | `test-make`, `lint`, `typecheck`, `unit`, `smoke` in order | no |
+| `make run` (alias `make run-frontend`) | start the dev server | to see data, yes |
 | `make build-frontend` | build the static export | no |
 | `make gen-types` | refresh the OpenAPI copy from a `robot_agent` checkout | needs the checkout, not a running robot |
 
@@ -92,10 +92,10 @@ Each passing test is listed above the summary with a check mark. The tests write
 ## 6. Start the dashboard (not run)
 
 ```bash
-make run-frontend
+make run
 ```
 
-Not run here: the dev server writes `frontend/.next/` and a browser is needed. The README says the dashboard opens on `http://localhost:3007`. The Makefile passes `-p 3007`, while `frontend/package.json` says `--port 3001`; read the address that `next dev` prints. If the port is busy, `make terminate` frees 3007.
+`make run-frontend` does the same. Not run here: the dev server writes `frontend/.next/` and a browser is needed. The dashboard opens on `http://localhost:3007` (`PORT=3010` changes it). `make run` starts `next dev -p $(PORT)` itself, so the `--port 3001` of `npm run dev` in `frontend/package.json` does not apply. It stops its own previous run first (pid file `.run.3007.pid`); a process it did not start on that port is reported, never killed. `make terminate` does the same stop.
 
 The dashboard then needs a `robot_agent` backend. The README puts it on the robot host at port 8001. Pages that read the backend show errors until it answers. The steps to connect are in [Connect to a robot](guides/connect.md). The guides were checked in code at 4a810a3717ab and not run against a robot.
 

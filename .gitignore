@@ -45,3 +45,6 @@ node_modules
 
 # local tool logs
 .dev/
+
+# dev server pid files (make run)
+.run.*.pid

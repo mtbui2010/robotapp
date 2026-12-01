@@ -6,6 +6,10 @@ in `CLAUDE.md`, mixed with the specs. The full text of each entry is still in th
 line, link. Undated features (Cancel / Stop, camera streaming, Robot State, plan skills, skill and location
 aliases, planner guides) predate the dated notes; see their docs.
 
+## 2026-12-01
+
+- **`make run` with its own node env.** `make run` (alias `run-frontend`) creates the conda env `rapp` (nodejs=20) and runs `npm install` when missing, stops only our previous run on the port by pid file `.run.<PORT>.pid` (a foreign process is reported, never killed), then starts `next dev -p $(PORT)`; `make terminate` uses the same stop. Choose the env with `CONDA_ENV`, `ENV_PREFIX`, `USE_EXISTING`, `USE_CURRENT`, `NODE`; `AUTO_INSTALL=0` and `RESTART=0` skip steps. New bash-only test `make test-make` joins `make ci`. Doc [commands](commands.md).
+
 ## 2026-11-24
 
 - **Repeat / sequence interplay fixes.** The end of a foreign run on screen is noted while this tab's own run is in flight (Continue no longer refuses for ever); removing a robot whose loop only asks no longer cancels another client's run (`needsCancel`); docs say which Stop ends the sequence. Docs [repeat](features/repeat.md), [plan sequence](features/plan-sequence.md).

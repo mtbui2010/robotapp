@@ -22,25 +22,28 @@ Run `make <target>` in the repository root. Targets that use the checks need `fr
 
 | Target | Runs | Needs | Writes |
 |---|---|---|---|
-| `install`, `install-frontend` | `npm install` in `frontend/` | network, npm | `frontend/node_modules/` |
-| `run-frontend` | `npm run dev -- -p 3007` in `frontend/` | `node_modules` | `frontend/.next/` |
-| `terminate` | `fuser -k 3007/tcp`, then prints "Terminated frontend (3007)" | `fuser` | nothing |
+| `install` | `scripts/ensure_env.sh ensure`: conda env `rapp` (nodejs=20) when missing, node >= 18.17 check, `npm install` when `node_modules` is missing or `package-lock.json` is newer. Env choice: `CONDA_ENV`, `ENV_PREFIX`, `USE_CURRENT`, `NODE`, `USE_EXISTING`, `FORCE` | conda or a node on PATH, network | the env, `frontend/node_modules/` |
+| `install-frontend` | `npm install` in `frontend/` | network, npm | `frontend/node_modules/` |
+| `ensure-env` | the same as `install`; `run`, `build-frontend` and `check-deps` (so `lint typecheck unit smoke`) depend on it; `AUTO_INSTALL=0` turns it into a no-op | as `install` | as `install` |
+| `run`, `run-frontend` | `ensure-env`, then `scripts/dev_server.sh stop $(PORT)` (`RESTART=0` skips it), then `next dev -p $(PORT)` in `frontend/` (default `PORT=3007`), pid in `.run.$(PORT).pid` | `node_modules` | `frontend/.next/`, `.run.3007.pid` |
+| `terminate` | `scripts/dev_server.sh stop $(PORT)`: SIGTERM then SIGKILL to the pid in the pid file and its children only; a foreign process on the port is reported, exit 1 | `lsof`, `fuser`, `ss` or `netstat` | nothing |
+| `test-make` | `bash scripts/test_make_run.sh` (fake conda, node, npm; no node needed) | bash | a temp folder |
 | `build-frontend` | `npm run build` (`next build`) | `node_modules` | `frontend/.next/`, `frontend/out/` |
 | `check-deps` | tests that `frontend/node_modules/.bin/tsc` is executable | `node_modules` | nothing |
 | `lint` | `node scripts/lint.mjs` | `check-deps` | nothing |
 | `typecheck` | `tsc --noEmit -p .` in `frontend/` | `check-deps` | `frontend/tsconfig.tsbuildinfo` |
 | `unit` | `node --test-reporter=spec scripts/test_lib.mjs` | `check-deps` | files in the temp directory |
 | `smoke` | `next build` with telemetry off, then checks that `frontend/out/index.html` has `<html` | `check-deps` | `frontend/.next/`, `frontend/out/` |
-| `ci` | `lint`, `typecheck`, `unit`, `smoke`, in that order | all of the above | all of the above |
+| `ci` | `test-make`, `lint`, `typecheck`, `unit`, `smoke`, in that order | all of the above | all of the above |
 | `gen-types` | `scripts/gen_types.sh` with `ROBOT_AGENT_DIR` and `PYTHON` | a `robot_agent` checkout, Python with FastAPI | `frontend/lib/generated/openapi.json` |
 | `deploy` | builds, then uploads `frontend/out/` to a static host | a token in the environment, network | the host |
 | `deploy-status` | asks the host for the state of the last upload | a token in the environment, network | nothing |
 
-`ci` is defined as `ci: lint typecheck unit smoke` (`Makefile:54`). The contributor note `docs/rules.md` says `ci` is lint, typecheck and smoke; at this commit it also runs `unit`.
+`ci` is defined as `ci: test-make lint typecheck unit smoke` in the `Makefile`.
 
 ### The dev port
 
-`Makefile:15` passes `-p 3007`, while `frontend/package.json:6` sets `next dev --port 3001`. `make run-frontend` runs `npm run dev -- -p 3007`, so both flags reach `next dev`. The README and the Makefile say 3007. Which flag wins was not run here; if you start the server with `npm run dev` directly, the port is 3001. `make terminate` frees 3007 only.
+`make run` starts `next dev -p $(PORT)` itself (default 3007) and skips the npm script, so the `--port 3001` in `frontend/package.json:6` does not reach it. If you start the server with `npm run dev` directly, the port is 3001. `make terminate` stops the same `$(PORT)`.
 
 ### `typecheck` writes a file
 
@@ -96,7 +99,7 @@ lint: ok
 | `node scripts/lint.mjs` | 2026-11-19 | offline Linux workstation | exit 0, 4 lines above |
 | `node --test-reporter=spec scripts/test_lib.mjs` | 2026-11-19 | offline Linux workstation | 78 tests, 78 pass, 55 ms |
 
-`make smoke`, `make build-frontend` and `make run-frontend` were not run: they write `frontend/.next/` or `frontend/out/`, or start a server.
+`make smoke`, `make build-frontend` and `make run` (`run-frontend`) were not run: they write `frontend/.next/` or `frontend/out/`, or start a server.
 
 !!! code "Where in the code"
     [`Makefile:34-54`](https://github.com/mtbui2010/robotapp/blob/4a810a3717ab/Makefile#L34-L54) (checks), [`scripts/lint.mjs`](https://github.com/mtbui2010/robotapp/blob/4a810a3717ab/scripts/lint.mjs), [`scripts/gen_types.sh`](https://github.com/mtbui2010/robotapp/blob/4a810a3717ab/scripts/gen_types.sh). See also [Lint](../modules/lint.md) and [Tests](../modules/tests.md).

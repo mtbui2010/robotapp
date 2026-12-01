@@ -40,8 +40,8 @@ Why: the CLI and Python API users do not get the UI's fix.
 
 ## 4. CI: `make ci` passes before a commit
 
-`make ci` = `make lint typecheck smoke`. It needs `frontend/node_modules` and
-nothing else: no backend, no network, no dev server. See [commands.md](commands.md).
+`make ci` = `make test-make lint typecheck unit smoke`. It needs `frontend/node_modules`
+(made by `ensure-env`, or `AUTO_INSTALL=0` and `make install`) and nothing else: no backend, no dev server. See [commands.md](commands.md).
 
 ## 5. Docs
 
