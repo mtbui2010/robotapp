@@ -8,6 +8,8 @@ aliases, planner guides) predate the dated notes; see their docs.
 
 ## 2026-12-02
 
+- **Choose what 🔥 Warm up loads.** A small drop-down beside the button ticks the kinds: VLMs, Visions, Voices, VLAs (the VLA models on vlaserve). Default: Visions only; the choice is remembered. The button calls `warmup_servers` with `kinds=[…]` (kcare_robot 2026-12-02) and the result cards show only the ticked kinds; nothing ticked disables the button. Doc [ai-servers](features/ai-servers.md).
+
 - **Columns in the camera grid.** A **Columns** picker (1 to 6, default 2) sets how many images the grid shows side by side; it is remembered for the next visit. Doc [camera streaming](features/camera-streaming.md).
 
 ## 2026-12-01

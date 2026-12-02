@@ -40,6 +40,10 @@ Each server also has `enabled`, `slow_sec`, `timeout`; the connection `cooldown_
   amber / red / grey) with one line per server under it (dot, `← in use`, `slow / CPU`, `skip Ns`). The form
   ([components/ServerListEditor.tsx](../../frontend/components/ServerListEditor.tsx)) edits the servers: provider,
   url, model, num_ctx, slow after, on/off, ▲▼ to reorder, ×, + server, the cloud key.
+- **🔥 Warm up** runs the robot's `warmup_servers` skill. The drop-down beside it (▾ n) ticks the kinds to load: VLMs, Visions, Voices, **VLAs**
+  (each `VLA_CONFIGS` model is loaded on its vlaserve server with `POST /v1/models/load`; nothing moves). Default: Visions only. The choice is
+  saved in the browser (`localStorage` `robotapp_warm_kinds`, `lib/warmKinds.ts`) and sent as `kinds`; one card per ticked kind shows the result.
+  A robot whose skill is older than 2026-12-02 ignores `kinds` and warms the three old kinds.
 - `pool.tidy_connections(items)` (pure) merges a site's AI connections into one per kind (vlm / visionserve /
   whisper, servers deduplicated, the existing id's servers first). Preview script:
   `kaair_real_capture/server_pool_20261016/tidy_preview.py <site>…`. Test against the real servers (a dead

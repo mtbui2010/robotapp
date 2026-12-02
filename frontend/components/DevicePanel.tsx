@@ -5,6 +5,8 @@ import type { ClientEntry, ClientType, LocationsInfo, PoolKind, PoolLevel, RosSc
 import type { Robot } from '../lib/api'
 import TEMPLATES_RAW from '../lib/ros_templates.json'
 import PanelSearch from './PanelSearch'
+import PopoverButton from './PopoverButton'
+import { WARM_KINDS_DEFAULT, WARM_KIND_LIST, readWarmKinds, toggleWarmKind, writeWarmKinds } from '../lib/warmKinds'
 import FleetEditor from './FleetEditor'
 import { useFleets } from './useFleets'
 import { fleetsUsing, parseSelection, selectorOptions } from '../lib/fleetEdit'
@@ -189,7 +191,6 @@ interface WarmKind {
 }
 // The small square-ish buttons of the picker rows (add / edit / delete / warm up): an icon, the meaning is in title + aria-label.
 const ICON_BTN = 'px-2 py-1 text-xs rounded leading-none whitespace-nowrap'
-const WARM_KINDS: [string, string][] = [['vlms', 'VLMs'], ['visions', 'Visions'], ['voices', 'Voices']]
 
 export default function DevicePanel({ onClientsChange, onAgentConnect, onActiveChange, onFleetChosen, switchRef, marks }: Props) {
   const [clients, setClients]   = useState<ClientEntry[]>([])
@@ -199,7 +200,13 @@ export default function DevicePanel({ onClientsChange, onAgentConnect, onActiveC
   // 🔥 Warm up: the warmup_servers skill loads the models on Whisper / Ollama / visionserve
   const [warming, setWarming]   = useState(false)
   // the result per kind (VLMs / Visions / Voices): its own colour, n of m servers ready, what failed
-  const [warmMsg, setWarmMsg]   = useState<{ level: 'ok' | 'warn' | 'error'; text: string; kinds?: Record<string, WarmKind> } | null>(null)
+  const [warmMsg, setWarmMsg]   = useState<{ level: 'ok' | 'warn' | 'error'; text: string; kinds?: Record<string, WarmKind>; asked?: string[] } | null>(null)
+  // which kinds the 🔥 button warms (the drop-down beside it); the default and the saved choice are set after mount so the first render matches the server's
+  const [warmKinds, setWarmKinds] = useState<string[]>(WARM_KINDS_DEFAULT)
+  useEffect(() => { setWarmKinds(readWarmKinds()) }, [])
+  // the result cards: the kinds that were asked for (a kind with no server shows "—"), else the ones the reply has
+  const shownKinds = WARM_KIND_LIST.filter(([id]) => (warmMsg?.asked ? warmMsg.asked.includes(id) : !!warmMsg?.kinds?.[id]))
+  const pickWarmKind = (id: string) => { const next = toggleWarmKind(warmKinds, id); setWarmKinds(next); writeWarmKinds(next) }
   const [showAdd, setShowAdd]   = useState(false)
   const [editId, setEditId]     = useState<string | null>(null)
   const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set())
@@ -509,13 +516,14 @@ export default function DevicePanel({ onClientsChange, onAgentConnect, onActiveC
   }, [refresh, pollStatus])
 
   const warmUp = async () => {
+    if (warmKinds.length === 0) return                   // nothing ticked: nothing to warm
     setWarming(true)
     setWarmMsg(null)
     try {
-      const r = await api.runSkill('warmup_servers')
+      const r = await api.runSkill('warmup_servers', { kinds: warmKinds })   // only the ticked kinds are loaded
       const level = (r.level === 'ok' || r.level === 'warn' || r.level === 'error')
         ? r.level as 'ok' | 'warn' | 'error' : (r.isdone ? 'ok' : 'error')
-      setWarmMsg({ level, text: String(r.msg ?? (r.isdone ? 'warmed up' : 'warm-up failed')),
+      setWarmMsg({ level, text: String(r.msg ?? (r.isdone ? 'warmed up' : 'warm-up failed')), asked: warmKinds,
                    kinds: (r.kinds && typeof r.kinds === 'object') ? r.kinds as Record<string, WarmKind> : undefined })
       void pollStatus()
     } catch (e) {
@@ -1091,13 +1099,29 @@ export default function DevicePanel({ onClientsChange, onAgentConnect, onActiveC
           <div className="ml-auto flex gap-1.5 [&>button]:whitespace-nowrap">
             <button
               onClick={warmUp}
-              disabled={warming}
+              disabled={warming || warmKinds.length === 0}
               className={`${ICON_BTN} bg-orange-500 hover:bg-orange-400 disabled:opacity-40 text-white`}
-              title="Warm up: load the models on every AI server (all at once), so the first answer is not slow. Green: the main servers work · amber: a fallback does · red: no server of a kind works"
+              title="Warm up: load the models on the ticked AI servers (drop-down on the right), so the first answer is not slow. Green: the main servers work · amber: a fallback does · red: no server of a kind works"
               aria-label="Warm up servers"
             >
               {warming ? '…' : '🔥'}
             </button>
+            {/* which kinds the 🔥 button warms; remembered. Default: Visions only */}
+            <PopoverButton testId="warm-kinds" title="Choose what Warm up loads"
+              buttonClass="px-1 py-1 text-xs rounded leading-none bg-orange-100 hover:bg-orange-200 text-orange-700 border border-orange-300"
+              label={<span aria-label="Choose what Warm up loads">▾ {warmKinds.length}</span>} panelClass="w-40">
+              {() => (
+                <div className="flex flex-col gap-0.5 text-xs">
+                  <div className="px-1.5 pb-1 text-[10px] text-gray-400">Warm up loads</div>
+                  {WARM_KIND_LIST.map(([id, name]) => (
+                    <label key={id} className="flex items-center gap-1.5 px-1.5 py-0.5 rounded hover:bg-gray-50 cursor-pointer text-gray-700">
+                      <input type="checkbox" className="accent-orange-500" checked={warmKinds.includes(id)} onChange={() => pickWarmKind(id)} />
+                      {name}
+                    </label>
+                  ))}
+                </div>
+              )}
+            </PopoverButton>
             <button
               onClick={pingAll}
               disabled={pinging}
@@ -1127,8 +1151,8 @@ export default function DevicePanel({ onClientsChange, onAgentConnect, onActiveC
       {warmMsg && (
         <div className="mx-2 mt-2 flex items-start gap-1">
           {warmMsg.kinds && Object.keys(warmMsg.kinds).length > 0 ? (
-            <div className="flex-1 grid grid-cols-3 gap-1">
-              {WARM_KINDS.map(([kind, name]) => {
+            <div className="flex-1 grid gap-1" style={{ gridTemplateColumns: `repeat(${Math.min(3, Math.max(1, shownKinds.length))}, minmax(0, 1fr))` }}>
+              {shownKinds.map(([kind, name]) => {
                 const k = warmMsg.kinds?.[kind]
                 const lv = k?.level
                 const ok = k ? k.servers.filter(x => x.ok).length : 0
