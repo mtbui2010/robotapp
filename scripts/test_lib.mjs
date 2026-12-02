@@ -987,3 +987,27 @@ test('planSequence: bar guard: a lost run blocks Retry (cancel it first) and the
   assert.match(SQ.barGuard(true).retryBlock, /Cancel the lost run first/)
   assert.equal(SQ.barGuard(true).stopCancelsRun, true)
 })
+
+// ── failedSwitch: a robot that did not answer cannot be the active one, yet it must stay editable and removable ──
+const FS = await load('failedSwitch')
+const ROBOTS = [{ name: 'kcare_sim_humble' }, { name: 'aiworker_humble' }]
+test('failedSwitch: the message names the robot and the one that was kept', () => {
+  assert.equal(FS.unreachableMessage('aiworker_humble', 'kcare_sim_humble'), '"aiworker_humble" unreachable — kept "kcare_sim_humble"')
+  assert.equal(FS.unreachableMessage('aiworker_humble', ''), '"aiworker_humble" unreachable')
+})
+test('failedSwitch: the failed robot is offered Edit / Remove while it is in the list and not the active one', () => {
+  const failed = { name: 'aiworker_humble', previous: 'kcare_sim_humble' }
+  assert.equal(FS.failedRobotToManage(failed, ROBOTS, 'kcare_sim_humble'), 'aiworker_humble')
+})
+test('failedSwitch: nothing is offered without a failure, after it was removed, or when it became the active one', () => {
+  const failed = { name: 'aiworker_humble', previous: 'kcare_sim_humble' }
+  assert.equal(FS.failedRobotToManage(null, ROBOTS, 'kcare_sim_humble'), null)
+  assert.equal(FS.failedRobotToManage(failed, [ROBOTS[0]], 'kcare_sim_humble'), null)           // removed from the list
+  assert.equal(FS.failedRobotToManage(failed, ROBOTS, 'aiworker_humble'), null)                  // it is the active one now
+})
+test('failedSwitch: the failure is a state of its own, so the reconnect to the kept robot (which resets the badge) cannot erase it', () => {
+  const failed = { name: 'aiworker_humble', previous: 'kcare_sim_humble' }
+  const badgeAfterReconnect = { ok: true, skills: 72 }                                          // what connectActiveRobot leaves behind
+  assert.equal(FS.failedRobotToManage(failed, ROBOTS, 'kcare_sim_humble'), 'aiworker_humble')
+  assert.equal(badgeAfterReconnect.failed, undefined)
+})

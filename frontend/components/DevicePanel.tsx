@@ -12,6 +12,7 @@ import { useFleets } from './useFleets'
 import { fleetsUsing, parseSelection, selectorOptions } from '../lib/fleetEdit'
 import { followRobot, forgetRobot } from '../lib/fleetRegistry'
 import { optionText, robotKey, type SessionMark } from '../lib/robotSessions'
+import { failedRobotToManage, unreachableMessage, type FailedPick } from '../lib/failedSwitch'
 import ServerListEditor, {
   KIND_DEFAULT_NAME, STATUS_DOT, defaultRows, rowsError, rowsFromConfig, rowsToConfig, type ServerRow,
 } from './ServerListEditor'
@@ -239,6 +240,8 @@ export default function DevicePanel({ onClientsChange, onAgentConnect, onActiveC
   const [robotUrlInput,  setRobotUrlInput]  = useState('')
   const [robotEditorError, setRobotEditorError] = useState<string | null>(null)
   const [agentStatus, setAgentStatus] = useState<{ ok: boolean; skills: number; error?: string } | null>(null)
+  // the last pick that did not answer; kept apart from agentStatus, which the reconnect to the kept robot resets
+  const [failedPick, setFailedPick] = useState<FailedPick | null>(null)
   const [connSearch, setConnSearch] = useState('')
   const [rosSearch, setRosSearch] = useState('')
   const [rosOpen, setRosOpen] = useState(false)
@@ -328,6 +331,7 @@ export default function DevicePanel({ onClientsChange, onAgentConnect, onActiveC
   const switchActiveRobot = async (name: string) => {
     const previous = api.getActiveRobotName() ?? ''
     if (name === previous) return
+    setFailedPick(null)                      // a new pick: the old failure no longer applies
     setClients([]); onClientsChange([])      // the old robot's cameras and devices are not shown (or opened) for the new one
     api.setActiveRobot(name)
     setActiveRobotState(name)
@@ -336,13 +340,8 @@ export default function DevicePanel({ onClientsChange, onAgentConnect, onActiveC
     if (!ok) {
       api.setActiveRobot(previous)
       setActiveRobotState(previous)
-      setAgentStatus({
-        ok: false,
-        skills: 0,
-        error: previous
-          ? `"${name}" unreachable — kept "${previous}"`
-          : `"${name}" unreachable`,
-      })
+      setAgentStatus({ ok: false, skills: 0, error: unreachableMessage(name, previous) })
+      setFailedPick({ name, previous })      // stays after the reconnect below: the panel offers Edit / Remove for it
       if (previous) void connectActiveRobot()  // restore badge + clients
     }
   }
@@ -355,14 +354,16 @@ export default function DevicePanel({ onClientsChange, onAgentConnect, onActiveC
     setRobotEditorError(null)
   }
 
-  const openEditRobot = () => {
-    const r = robots.find(x => x.name === activeRobot)
+  // Edit a robot by name: the active one (the ✎ button) or one that did not answer (the failed-switch line)
+  const editRobot = (name: string) => {
+    const r = robots.find(x => x.name === name)
     if (!r) return
     setRobotEditor({ mode: 'edit', original: r.name })
     setRobotNameInput(r.name)
     setRobotUrlInput(r.url)
     setRobotEditorError(null)
   }
+  const openEditRobot = () => editRobot(activeRobot)   // the button handler: no argument, so a click event is never taken for a name
 
   const closeRobotEditor = () => {
     setRobotEditor(null)
@@ -383,21 +384,26 @@ export default function DevicePanel({ onClientsChange, onAgentConnect, onActiveC
     fl.clear()
     reloadRobots()
     closeRobotEditor()
+    setFailedPick(null)                      // the address or name changed: the old "unreachable" note is stale
     void connectActiveRobot()
   }
 
-  const removeActiveRobot = () => {
-    if (!activeRobot) return
-    const used = fleetsUsing(fl.fleets, activeRobot)
+  // Remove a robot by name: the active one (the 🗑 button) or one that did not answer (the failed-switch line)
+  const removeRobot = (name: string) => {
+    if (!name) return
+    const used = fleetsUsing(fl.fleets, name)
     const warn = used.length ? `\n\nIt is a member of ${used.map(n => `"${n}"`).join(', ')}: it will be removed from ${used.length > 1 ? 'those fleets' : 'that fleet'} (save the fleet to update its manager).` : ''
-    const busy = marks?.[robotKey(activeRobot)] ? '\n\nIts running command will be cancelled.' : ''
-    if (!confirm(`Remove robot "${activeRobot}"?${warn}${busy}`)) return
-    api.removeRobot(activeRobot)
-    forgetRobot(activeRobot)
+    const busy = marks?.[robotKey(name)] ? '\n\nIts running command will be cancelled.' : ''
+    if (!confirm(`Remove robot "${name}"?${warn}${busy}`)) return
+    api.removeRobot(name)
+    forgetRobot(name)
     fl.reload()
     reloadRobots()
     setAgentStatus(null)
+    setFailedPick(null)
   }
+  const removeActiveRobot = () => removeRobot(activeRobot)   // the button handler: no argument, so a click event is never taken for a name
+  const failedRobot = failedRobotToManage(failedPick, robots, activeRobot)   // a picked robot that did not answer, still in the list
 
   // ── Location config profiles ────────────────────────────────
   // Switching is a backend hot-reload: it tears down the current device
@@ -909,6 +915,19 @@ export default function DevicePanel({ onClientsChange, onAgentConnect, onActiveC
             </span>
           )}
         </div>
+
+        {failedRobot && (
+          // the robot the user picked did not answer: the panel kept the one in use, and still lets the user fix or drop the failed one
+          <div className="flex flex-col gap-1 text-[10px]" data-testid="failed-robot-actions">
+            <span className="text-red-600 break-words">{unreachableMessage(failedRobot, failedPick?.previous ?? '')}</span>
+            <div className="flex gap-1.5">
+              <button onClick={() => editRobot(failedRobot)} className="px-1.5 py-0.5 rounded border border-gray-300 bg-gray-100 hover:bg-gray-200 text-gray-700 whitespace-nowrap"
+                title={`Edit "${failedRobot}" (name or address)`}>✎ Edit</button>
+              <button onClick={() => removeRobot(failedRobot)} className="px-1.5 py-0.5 rounded border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 whitespace-nowrap"
+                title={`Remove "${failedRobot}" from the list`}>🗑 Remove</button>
+            </div>
+          </div>
+        )}
 
         <div className="flex gap-1.5 items-center">
           <select
