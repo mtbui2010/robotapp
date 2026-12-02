@@ -8,6 +8,8 @@ aliases, planner guides) predate the dated notes; see their docs.
 
 ## 2026-12-02
 
+- **A server that is down or lacks its model is a warning, not a refusal.** Update / Add of an LLM, vision or speech connection now closes the form and shows an amber "Saved, but: …" line (for example Ollama without the model: `model 'x' not found (status code: 404)`) instead of keeping the form open with a red error. Needs the backend's `warning` field (robot_agent 2026-12-02); a wrong configuration is still a red error. Doc [ai-servers](features/ai-servers.md).
+
 - **Columns in the camera grid.** A **Columns** picker (1 to 6, default 2) sets how many images the grid shows side by side; it is remembered for the next visit. Doc [camera streaming](features/camera-streaming.md).
 
 ## 2026-12-01

@@ -40,6 +40,10 @@ Each server also has `enabled`, `slow_sec`, `timeout`; the connection `cooldown_
   amber / red / grey) with one line per server under it (dot, `← in use`, `slow / CPU`, `skip Ns`). The form
   ([components/ServerListEditor.tsx](../../frontend/components/ServerListEditor.tsx)) edits the servers: provider,
   url, model, num_ctx, slow after, on/off, ▲▼ to reorder, ×, + server, the cloud key.
+- **Saving while the server is down.** `POST /connects` and `PUT /connects/{id}` return `{id, error, warning}`. For the `llm`, `visionserve` and
+  `stt` types a server that does not answer, or an Ollama that has not pulled the model (404), is saved anyway and comes back as `warning`; the
+  form closes and `DevicePanel` shows an amber "Saved, but: …" line (dismiss with ×). `error` is kept for a wrong configuration (red, form stays
+  open). The pool types (`vlms` / `visions` / `voices`) do no network on save; their dots show the state after the next status poll.
 - `pool.tidy_connections(items)` (pure) merges a site's AI connections into one per kind (vlm / visionserve /
   whisper, servers deduplicated, the existing id's servers first). Preview script:
   `kaair_real_capture/server_pool_20261016/tidy_preview.py <site>…`. Test against the real servers (a dead

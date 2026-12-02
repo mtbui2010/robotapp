@@ -217,6 +217,8 @@ export default function DevicePanel({ onClientsChange, onAgentConnect, onActiveC
   } | null>(null)
   const [form, setForm] = useState<FormFields>(DEFAULT_FORM)
   const [formError, setFormError] = useState<string | null>(null)
+  // The last save WAS made but its server does not answer (Ollama without the model, a Whisper that is down): shown after the form closes.
+  const [saveWarning, setSaveWarning] = useState<string | null>(null)
   const [apiKeysSaved, setApiKeysSaved] = useState<Record<string, boolean>>({})
 
   // Robot registry (multi-robot)
@@ -755,7 +757,8 @@ export default function DevicePanel({ onClientsChange, onAgentConnect, onActiveC
       : (form.agentName.trim() || form.connName.trim() ||
          (form.type === 'http' && form.isClient ? form.url : form.host))
 
-    let result: { id: string; error: string }
+    let result: { id: string; error: string; warning?: string }
+    setSaveWarning(null)                                  // a new save starts without the old warning
     try {
       result = editId
         ? await api.updateClient(editId, agentName, config)
@@ -769,6 +772,7 @@ export default function DevicePanel({ onClientsChange, onAgentConnect, onActiveC
       return
     }
     setFormError(null)
+    setSaveWarning(result?.warning ? `Saved, but: ${result.warning}` : null)   // saved anyway; tell the operator what is wrong
     setEditId(null)
     setShowAdd(false)
     setForm(DEFAULT_FORM)
@@ -1566,6 +1570,13 @@ export default function DevicePanel({ onClientsChange, onAgentConnect, onActiveC
             <button onClick={cancelForm}
               className="px-3 py-1 bg-gray-200 hover:bg-gray-300 text-gray-700 rounded">Cancel</button>
           </div>
+        </div>
+      )}
+
+      {saveWarning && (
+        <div data-testid="save-warning" className="bg-amber-50 border border-amber-200 text-amber-800 rounded px-2 py-1.5 text-[11px] break-words flex gap-2">
+          <span className="flex-1">{saveWarning}</span>
+          <button onClick={() => setSaveWarning(null)} title="Dismiss" className="text-amber-600 hover:text-amber-800">×</button>
         </div>
       )}
 

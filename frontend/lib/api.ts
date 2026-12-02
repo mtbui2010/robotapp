@@ -255,7 +255,7 @@ export const api = {
           : `HTTP ${r.status}`
       return { id: '', error: msg }
     }
-    return body as { id: string; error: string }
+    return body as { id: string; error: string; warning?: string }   // warning: saved, but the server does not answer
   },
 
   async deleteClient(id: string) {
@@ -278,7 +278,7 @@ export const api = {
           : `HTTP ${r.status}`
       return { id, error: msg }
     }
-    return body as { id: string; error: string }
+    return body as { id: string; error: string; warning?: string }   // warning: saved, but the server does not answer
   },
 
   async setActiveLlm(id: string) {
