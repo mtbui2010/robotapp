@@ -5,10 +5,14 @@
 #   stop PORT          kill only the pid in the pid file and its direct children (next dev spawns workers):
 #                      SIGTERM, wait 3 s, SIGKILL. A process on the port that is not that one is reported and
 #                      the exit status is 1: it is never killed. Port already free: nothing to do.
+#   status PORT        read-only: running (our pid + the HTTP code of the page) / not running / foreign process
+#   logs PORT          tail -n 40 -f of run/dev-PORT.log (start writes it: the output of the dev server is teed there)
 set -u
 CMD=${1:-}; PORT=${2:-}; ROOT=$(cd "$(dirname "$0")/.." && pwd)
 PIDFILE=$ROOT/.run.$PORT.pid; TAG="[robotapp]"
-[ -n "$PORT" ] && [ "${CMD}" = start -o "${CMD}" = stop ] || { echo "usage: dev_server.sh stop|start PORT [cmd...]"; exit 2; }
+LOGFILE=$ROOT/run/dev-$PORT.log   # git-ignored by *.log
+case "$CMD" in start|stop|status|logs) ;; *) PORT="" ;; esac   # an unknown command falls into the usage line
+[ -n "$PORT" ] || { echo "usage: dev_server.sh stop|start|status|logs PORT [cmd...]"; exit 2; }
 
 pids_on_port() {   # lsof -> fuser -> ss -> netstat (a slim container may have only some of them)
   local p="" tool=0
@@ -25,7 +29,28 @@ if [ "$CMD" = start ]; then
   busy=$(pids_on_port)
   if [ -n "$busy" ]; then echo "$TAG port $PORT is busy (PID $busy): not started. make run stops our own previous run by itself; anything else you stop yourself, or use PORT=<free port>."; exit 1; fi
   echo $$ > "$PIDFILE"
-  exec "$@"
+  mkdir -p "$ROOT/run"   # the log directory
+  echo "$TAG log: $LOGFILE (make logs follows it)"
+  exec "$@" > >(tee "$LOGFILE") 2>&1   # exec keeps the pid; the output still reaches the terminal and is kept in the log
+fi
+
+if [ "$CMD" = logs ]; then
+  [ -f "$LOGFILE" ] || { echo "$TAG no log yet: $LOGFILE (make run writes it)"; exit 0; }
+  exec tail -n 40 -f "$LOGFILE"
+fi
+
+if [ "$CMD" = status ]; then   # read-only: never writes, never kills
+  pid=""; [ -s "$PIDFILE" ] && pid=$(cat "$PIDFILE"); case "$pid" in ''|*[!0-9]*) pid="" ;; esac
+  alive=0; [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null && alive=1
+  owners=$(pids_on_port)
+  if [ -z "$owners" ]; then echo "$TAG not running (nothing listening on port $PORT)"; exit 0; fi
+  for o in $owners; do   # an owner is ours when it is the pid file's pid or one of its direct children
+    if [ "$alive" = 1 ] && { [ "$o" = "$pid" ] || pgrep -P "$pid" 2>/dev/null | grep -qx "$o"; }; then continue; fi
+    echo "$TAG port $PORT is held by PID $o, which is not our dev server (pid file: ${pid:-none}). Left alone."; exit 0
+  done
+  code=$(curl -s -o /dev/null -m 3 -w '%{http_code}' "http://127.0.0.1:$PORT/" 2>/dev/null || true)   # 000 = no answer
+  echo "$TAG running (pid $pid) on http://localhost:$PORT, HTTP ${code:-none}; log: $LOGFILE"
+  exit 0
 fi
 
 # stop

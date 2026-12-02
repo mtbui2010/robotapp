@@ -73,6 +73,15 @@ tn "terminate no longer fuser -k"        "$(mk terminate)" "fuser"
 t  "lint depends on ensure-env"          "$(mk lint)" "scripts/ensure_env.sh ensure"
 tn "lint AUTO_INSTALL=0: no ensure-env"  "$(mk lint AUTO_INSTALL=0)" "ensure_env.sh ensure"
 
+# ---- make -n: status / logs / help (no ensure-env: they only read state) ----
+t  "status uses dev_server.sh status"    "$(mk status)" "dev_server.sh status 3007"
+t  "status follows PORT"                 "$(mk status PORT=3010)" "dev_server.sh status 3010"
+tn "status never runs ensure-env"        "$(mk status)" "ensure_env.sh"
+t  "logs uses dev_server.sh logs"        "$(mk logs PORT=3010)" "dev_server.sh logs 3010"
+t  "help prints the Makefile header"     "$(make -C "$R" help 2>&1)" "make status"
+t  "help lists the variables"            "$(make -C "$R" help 2>&1)" "AUTO_INSTALL=0"
+tn "help does not print recipes"         "$(make -C "$R" help 2>&1)" "SHELL :="
+
 # ---- ensure_env.sh with fake conda / npm ----
 reset; O=$(ens); rc=$?
 t  "default: creates env 'rapp' with nodejs=20" "$(cat "$LOG")" "conda create -y -p $BASE/envs/rapp --override-channels -c conda-forge nodejs=20"
@@ -131,6 +140,24 @@ if command -v python3 >/dev/null && { command -v ss >/dev/null || command -v lso
   [ "$rc" = 0 ] && ! kill -0 "$P" 2>/dev/null && ok "stop kills the pid from the file" || bad "stop kills the pid from the file" "$O"
   [ ! -e "$R/.run.$PORT.pid" ] && ok "stop removes the pid file" || bad "stop removes the pid file"
   O=$(bash "$DS" stop "$PORT" 2>&1); [ $? = 0 ] && ok "stop on a free port is a no-op" || bad "stop on a free port" "$O"
+  # status: not running -> ours (pid + HTTP code) -> foreign, never killed; logs: the start writes run/dev-PORT.log
+  O=$(bash "$DS" status "$PORT" 2>&1); rc=$?
+  [ "$rc" = 0 ] && has "$O" "not running" && ok "status on a free port: not running" || bad "status on a free port" "$O"
+  ( bash "$DS" start "$PORT" python3 -c "import sys;print('hello-log');sys.stdout.flush();import http.server,socketserver;socketserver.TCPServer.allow_reuse_address=True;http.server.HTTPServer(('127.0.0.1',$PORT),http.server.BaseHTTPRequestHandler).serve_forever()" ) &
+  sleep 1.5
+  P=$(cat "$R/.run.$PORT.pid" 2>/dev/null)
+  O=$(bash "$DS" status "$PORT" 2>&1)
+  t  "status of our server: running + its pid" "$O" "running (pid $P"
+  t  "status shows an HTTP code"           "$O" "HTTP "
+  [ -s "$R/run/dev-$PORT.log" ] && has "$(cat "$R/run/dev-$PORT.log")" hello-log && ok "start writes run/dev-PORT.log" || bad "start writes run/dev-PORT.log" "$(ls "$R/run" 2>&1)"
+  O=$(timeout 3 bash "$DS" logs "$PORT" 2>&1)
+  t  "logs tails the dev server log"       "$O" "hello-log"
+  bash "$DS" stop "$PORT" >/dev/null 2>&1; sleep 0.5
+  listen & FP=$!; sleep 1
+  O=$(bash "$DS" status "$PORT" 2>&1)
+  t  "status of a foreign listener says so" "$O" "not our dev server"
+  kill -0 "$FP" 2>/dev/null && ok "status never kills the foreign process" || bad "status never kills the foreign process"
+  kill "$FP" 2>/dev/null; wait "$FP" 2>/dev/null
 else
   echo "skip - dev_server.sh pid tests need python3 and ss or lsof"
 fi

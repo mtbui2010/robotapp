@@ -5,6 +5,9 @@ make run                # ensure-env, stop our previous run on :3007, next dev -
 make run-frontend       # alias of run
 make install            # create the node env (conda 'rapp', nodejs=20) + npm install in frontend/
 make terminate          # stop our dev server (pid file), nothing else
+make status             # running or not (pid file .run.<PORT>.pid) + HTTP code of the page; a foreign listener is only reported
+make logs               # tail -n 40 -f run/dev-<PORT>.log (written by make run)
+make help               # print the header comment of the Makefile
 make ci                 # test-make + lint + typecheck + unit + smoke (static build); node_modules is made by ensure-env
 make test-make          # bash-only test of run / ensure_env.sh / dev_server.sh (fake conda, node, npm)
 make unit               # scripts/test_lib.mjs: planView on recorded events, chatMic; scripts/test_fleet.mjs: Fleet tab
@@ -39,6 +42,8 @@ A node that is too old is reported with the fix; an existing env is never modifi
 only when the port is free. The stop step kills only that pid and its direct children (SIGTERM, 3 s, SIGKILL).
 A foreign process on the port is reported and the run stops with an error; it is never killed. `PORT=3010`
 changes the port; `RESTART=0` skips the stop step (a busy port is then reported). `make terminate` is the same stop.
+`make run` also tees the dev server output to `run/dev-<PORT>.log` (git-ignored, rewritten at each start; the pid stays the server's own).
+`make status` (`dev_server.sh status`) is read-only: "running (pid N) ... HTTP 200", "not running", or the pid of a foreign listener (never killed); `make logs` follows that log.
 `make run` starts `next dev -p $(PORT)` directly, so `"dev": "next dev --port 3001"` in `package.json` only matters for `npm run dev`.
 
 Cloudflare Pages project: `robotapp`. Custom domain: `robot.aistations.org`.

@@ -6,6 +6,10 @@
 #   make install             create the node env (default conda env 'rapp', nodejs=20) + npm install; `make run`
 #                            and the ci targets do the same by themselves when it is missing (AUTO_INSTALL=0 stops that)
 #   make terminate           stop our dev server on $(PORT)
+#   make status              is our dev server running (pid) and what HTTP code the page gives; reports a foreign
+#                            process on $(PORT), never kills it
+#   make logs                tail -n 40 -f of run/dev-$(PORT).log (make run tees the dev server output there)
+#   make help                print this header
 #   make ci                  test-make + lint + typecheck + unit + smoke    (build-frontend, deploy: below)
 #
 # Variables (command line or environment; same words as kcare_robot's `make install`):
@@ -38,7 +42,7 @@ DEV       := $(ROOT)/scripts/dev_server.sh
 # put the chosen env's bin dir first on PATH for one command ("bin" prints "<dir>:" or nothing)
 WITH_NODE := PATH="$$($(ENSURE) bin)$$PATH"
 
-.PHONY: run run-frontend install-frontend install ensure-env terminate build-frontend deploy deploy-status \
+.PHONY: run run-frontend install-frontend install ensure-env terminate status logs help build-frontend deploy deploy-status \
         lint typecheck unit smoke ci gen-types check-deps test-make
 
 ifeq ($(AUTO_INSTALL),0)
@@ -64,6 +68,18 @@ install:
 
 terminate:
 	@$(DEV) stop $(PORT)
+
+# read-only state of our server (pid file + HTTP code); needs no node env
+status:
+	@$(DEV) status $(PORT)
+
+# follow the dev server output written by `make run`
+logs:
+	@$(DEV) logs $(PORT)
+
+# print the header comment of this Makefile (the leading # lines, up to the first other line)
+help:
+	@awk '/^#/ { sub(/^# ?/, ""); print; next } { exit }' $(firstword $(MAKEFILE_LIST))
 
 build-frontend: ensure-env
 	cd $(ROOT)/frontend && $(WITH_NODE) npm run build

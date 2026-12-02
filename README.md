@@ -82,6 +82,9 @@ The UI tier of a three-mode robot stack (UI / CLI / Python API). Talks to
 ```bash
 make run                # node env (conda 'rapp', nodejs=20) + npm install when missing, stop our previous run, next dev on http://localhost:3007
 make install            # the same env creation, explicit (make run does it by itself)
+make status             # is our dev server running (pid, HTTP code of the page); a foreign process on the port is only reported
+make logs               # follow run/dev-3007.log (make run keeps the dev server output there)
+make help               # the header of the Makefile: targets and variables
 ```
 
 `make run-frontend` is an alias of `make run`. Choose the env: `CONDA_ENV=name`, `ENV_PREFIX=/path`,

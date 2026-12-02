@@ -8,6 +8,7 @@ aliases, planner guides) predate the dated notes; see their docs.
 
 ## 2026-12-02
 
+- **`make status`, `make logs`, `make help`.** `status` shows whether our dev server runs (pid file, pid, HTTP code of the page) and reports a foreign process on the port without killing it; `logs` follows `run/dev-<PORT>.log`, which `make run` now writes (output teed, pid unchanged); `help` prints the Makefile header. Doc [commands](commands.md).
 - **A server that is down or lacks its model is a warning, not a refusal.** Update / Add of an LLM, vision or speech connection now closes the form and shows an amber "Saved, but: …" line (for example Ollama without the model: `model 'x' not found (status code: 404)`) instead of keeping the form open with a red error. Needs the backend's `warning` field (robot_agent 2026-12-02); a wrong configuration is still a red error. Doc [ai-servers](features/ai-servers.md).
 - **Choose what 🔥 Warm up loads.** A small drop-down beside the button ticks the kinds: VLMs, Visions, Voices, VLAs (the VLA models on vlaserve). Default: Visions only; the choice is remembered. The button calls `warmup_servers` with `kinds=[…]` (kcare_robot 2026-12-02) and the result cards show only the ticked kinds; nothing ticked disables the button. Doc [ai-servers](features/ai-servers.md).
 
