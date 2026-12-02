@@ -199,7 +199,8 @@ export function optionText(label: string, status: SessionMark, idlePrefix = ''):
 export function startBlock(st: SessionStore, key: SessionKey): string | null {
   const s = st.sessions[key]
   if (!s || !isBusy(s)) return null
-  return `${nameOfKey(key)} is already ${statusOf(s) === 'lost' ? 'running a run this tab lost track of' : 'running'}: a second command would mean two clients driving one robot, which is unsafe. Stop it first.`
+  const state = statusOf(s) === 'lost' ? 'running (this tab lost track)' : 'running'   // 'lost': the run is alive but this tab cannot see it
+  return `${nameOfKey(key)} is already ${state}. Stop it first.`                        // short on purpose: one robot takes one command at a time
 }
 
 // ── what Cancel / Stop / Reset / End Q&A / a listen answer talk to ──────────────────────────────

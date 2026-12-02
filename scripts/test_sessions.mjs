@@ -349,6 +349,8 @@ test('a paused repeat loop (repeatAsk): the session is waiting, busy, blocks a s
   assert.equal(S.statusMap(st)[ka], 'waiting')
   assert.match(S.optionText('alpha', 'waiting'), /◆.*asks you/)
   assert.match(S.startBlock(st, ka) ?? '', /already/)
+  assert.ok((S.startBlock(st, ka) ?? '').length <= 50, 'the busy message is one short line')   // the banner is read at a glance
+  assert.doesNotMatch(S.startBlock(st, ka) ?? '', /unsafe|clients/)                              // no rule talk, just what to do
   assert.equal(S.startBlock(st, kb), null)          // asking on a never blocks b
   st = S.endRun(st, ka, 'success', 2)
   assert.equal(st.sessions[ka].repeatAsk, null)
