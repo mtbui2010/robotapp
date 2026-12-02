@@ -24,7 +24,7 @@ Three places read the stream:
 |---|---|
 | `app/page.tsx` (`ws.onmessage`, lines 337-576) | voice (`say`, `speak`, `listen`, `alarm`), the chat lines, the step list, the failure test, the log files, the run verdict and the repeat loop |
 | `lib/planView.ts` (`reducePlan`, line 103) | turns the events into the plan list rows: steps, notes, goals, final verdict |
-| `components/PlanPanel.tsx` | the status line, the plan text, the GRACE planning trace, the Robot State block, the done and error badges |
+| `components/PlanPanel.tsx` | the status line, the plan text, the SAGE planning trace, the Robot State block, the done and error badges |
 
 An event name the code does not know is ignored: `reducePlan` returns the view unchanged (`lib/planView.ts:196-197`, the `default:` branch).
 
@@ -38,7 +38,7 @@ The type has `event: string`; it does not list the names. These are the names th
 | `understand` | SAGE + assist: the goals it understood, a status, a reason, a question | `planView` |
 | `clarify` | SAGE + assist: a question to the user | `planView` (a note row), `page.tsx:372` (a chat line) |
 | `plan` | the plan: `steps`, `plan_text` or `plan` | `planView`, `PlanPanel` |
-| `plan_step` | GRACE planning progress, one per phase and sub-goal | `PlanPanel` (trace), `page.tsx` (failure test) |
+| `plan_step` | SAGE planning progress, one per phase and sub-goal | `PlanPanel` (trace), `page.tsx` (failure test) |
 | `replan` | the not-yet-run part of the plan is replaced | `planView`, `page.tsx` (always a failure event) |
 | `recover` | a recovery inserts steps, see [splice](glossary.md#splice-recover-replan) | `planView` |
 | `step_start` | a step starts | `page.tsx:497`, `planView` |
@@ -71,7 +71,7 @@ Only `event` is required. Everything else is optional: which fields exist depend
 | `index` | number | step index (SAGE); reused after a recovery splice | `page`, `planView`, `PlanPanel` |
 | `total` | number | number of steps | `page`, `planView`, `PlanPanel` |
 | `task` | string | the step as text; the first one names the run's log folder | `page`, `planView` |
-| `action`, `object` | string | the GRACE action and its object; the row label is `action object` | `page`, `planView`, `PlanPanel` |
+| `action`, `object` | string | the SAGE action and its object; the row label is `action object` | `page`, `planView`, `PlanPanel` |
 | `skill` | string or null | the mapped skill | no reader |
 | `status` | string | step or run status: `success`, `failed`, `planned`, `aborted` | `page`, `planView`, `PlanPanel` |
 | `success` | boolean | the older verdict of `done`; used only when `status` is absent | `page`, `planView`, `PlanPanel` |
@@ -97,7 +97,7 @@ Only `event` is required. Everything else is optional: which fields exist depend
 
 The shape of `plan` differs by path: a direct or legacy run sends `plan` as a string, the closed loop sends `steps`. `PlanPanel.tsx:555` carries `BACKEND-WORKAROUND(plan-event-shape)` for this, and `PlanPanel.tsx:615` `BACKEND-WORKAROUND(done-event-shape)` for the two verdict forms (`status` or `success`). See [Backend coupling](backend-coupling.md).
 
-### Planner trace (`plan_step`, GRACE)
+### Planner trace (`plan_step`, SAGE)
 
 | Field | Type | Meaning | Read by |
 |---|---|---|---|
@@ -159,7 +159,7 @@ The dashboard decides by itself whether a run has failed, to flush the buffered 
 
 ```ts
 // Mirrors the backend's failure test (unified_agent._is_failure_event): a step
-// returning isdone False, a run-level error, or a GRACE symbolic violation.
+// returning isdone False, a run-level error, or a SAGE symbolic violation.
 const isFailureEvent = (ev: AgentEvent): boolean => {
   if (ev.event === 'error') return true
   if (ev.event === 'step_done') {

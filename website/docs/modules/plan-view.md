@@ -66,7 +66,7 @@ From top to bottom (`PlanPanel.tsx` lines 630-741):
 | header | "Task Plan & Execution", the planner tag, the model and server of the language model | props; `GET /agent/llm-config` |
 | Robot state | the persistent world state: where the robot is (`arrived`), what it found, what it holds, what is opened, what is on what. Editable | latest `world` field on an event, else `GET /agent/world` |
 | status line | for example the "Generating task plan" message, with the model | `status` event |
-| planner progress | `decompose`, `expand`, `refine` lines of the GRACE planner while the plan is not ready | `plan_step` events |
+| planner progress | `decompose`, `expand`, `refine` lines of the SAGE planner while the plan is not ready | `plan_step` events |
 | Plan progress | the list this page is about | `buildPlanView(events)` |
 | planner steps and trace | sub-goal counts, LLM calls, latency; a trace per sub-goal | `plan_meta`, `plan_step` |
 | Log | the detail of one step: its log lines, images, result JSON, a copy button | `steps` |
@@ -228,7 +228,7 @@ Each of these is current behaviour. They are handled in the code at the pinned c
 
 | symptom | cause | how the code handles it |
 |---|---|---|
-| a GRACE plan never shows and "Generating..." stays | the `plan` event has two shapes: a text (`plan`, `plan_text`) or an array (`steps`) | `PlanPanel.tsx` lines 552-568 accepts both; marked `BACKEND-WORKAROUND(plan-event-shape)` |
+| a SAGE plan never shows and "Generating..." stays | the `plan` event has two shapes: a text (`plan`, `plan_text`) or an array (`steps`) | `PlanPanel.tsx` lines 552-568 accepts both; marked `BACKEND-WORKAROUND(plan-event-shape)` |
 | the badge could read a good run wrongly | the `done` event has two shapes: `status` (`success`, `failed`, `planned`, `aborted`) or a boolean `success` | `PlanPanel.tsx` lines 612-618 prefers `status`; marked `BACKEND-WORKAROUND(done-event-shape)` |
 | the model and server beside "Generating task plan" vanish | the language model is often chosen after the panel mounts | refetched at each run start (`PlanPanel.tsx` lines 574-584) |
 | the Log shows the wrong step after a splice | a step index is reused | rows and Log steps are matched by start order (`PlanPanel.tsx` line 609) |

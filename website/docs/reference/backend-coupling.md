@@ -68,7 +68,7 @@ A workaround is tagged with `BACKEND-WORKAROUND(<id>)` in a code comment. `make 
 The `done-event-shape` code, verbatim (`components/PlanPanel.tsx:612-619`):
 
 ```ts
-  // Two backends, two shapes: the closed-loop (GRACE) sends `status`
+  // Two backends, two shapes: the closed-loop (SAGE) sends `status`
   // ('success'|'failed'|'planned'|'aborted'); run_direct / legacy `run` send a
   // boolean `success`. Prefer `status` when present, else fall back to `success`.
   // BACKEND-WORKAROUND(done-event-shape)

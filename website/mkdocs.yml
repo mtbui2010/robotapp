@@ -67,6 +67,8 @@ extra_javascript:
 
 nav:
   - Home: index.md
+  - Start:
+      - Where robotapp fits: start/fits.md
   - Where robotapp sits: overview.md
   - Getting started: getting-started.md
   - Guides:
