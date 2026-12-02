@@ -514,6 +514,33 @@ test('gridColumns: blocked storage does not throw and gives the default', () => 
   assert.doesNotThrow(() => GC.writeGridColumns(3))
 })
 
+// ── warmKinds: which server kinds the 🔥 button warms; default only visions, remembered ──
+const WK = await load('warmKinds')
+test('warmKinds: nothing saved warms only the visions', () => {
+  globalThis.localStorage = mkStore()
+  assert.deepEqual(WK.readWarmKinds(), ['visions'])
+})
+test('warmKinds: the choice is remembered, in a fixed order, unknown ids dropped', () => {
+  globalThis.localStorage = mkStore()
+  WK.writeWarmKinds(['vlas', 'voices', 'gpus'])
+  assert.deepEqual(WK.readWarmKinds(), ['voices', 'vlas'])
+})
+test('warmKinds: ticking nothing is a choice too (kept), an unreadable value gives the default', () => {
+  const local = mkStore(); globalThis.localStorage = local
+  WK.writeWarmKinds([])
+  assert.deepEqual(WK.readWarmKinds(), [])
+  for (const bad of ['{', '"visions"', '7']) { local.setItem(WK.WARM_KINDS_KEY, bad); assert.deepEqual(WK.readWarmKinds(), ['visions'], bad) }
+})
+test('warmKinds: toggle adds or removes one kind and keeps the order', () => {
+  assert.deepEqual(WK.toggleWarmKind(['visions'], 'vlms'), ['vlms', 'visions'])
+  assert.deepEqual(WK.toggleWarmKind(['vlms', 'visions'], 'vlms'), ['visions'])
+})
+test('warmKinds: blocked storage does not throw', () => {
+  globalThis.localStorage = { getItem() { throw new Error('blocked') }, setItem() { throw new Error('blocked') } }
+  assert.deepEqual(WK.readWarmKinds(), ['visions'])
+  assert.doesNotThrow(() => WK.writeWarmKinds(['vlas']))
+})
+
 // ── lib/robotLanguages.ts: the picker's languages and the default come from the robot's manifest ──────────
 const ko = { robot: 'kaair', language: 'ko', languages: ['ko', 'en'], supported: ['ko', 'en', 'ja'], declared: true }
 const ja = { robot: 'other', language: 'ja', languages: ['ja'], supported: ['ja'], declared: true }

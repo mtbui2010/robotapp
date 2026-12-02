@@ -44,6 +44,10 @@ Each server also has `enabled`, `slow_sec`, `timeout`; the connection `cooldown_
   `stt` types a server that does not answer, or an Ollama that has not pulled the model (404), is saved anyway and comes back as `warning`; the
   form closes and `DevicePanel` shows an amber "Saved, but: …" line (dismiss with ×). `error` is kept for a wrong configuration (red, form stays
   open). The pool types (`vlms` / `visions` / `voices`) do no network on save; their dots show the state after the next status poll.
+- **🔥 Warm up** runs the robot's `warmup_servers` skill. The drop-down beside it (▾ n) ticks the kinds to load: VLMs, Visions, Voices, **VLAs**
+  (each `VLA_CONFIGS` model is loaded on its vlaserve server with `POST /v1/models/load`; nothing moves). Default: Visions only. The choice is
+  saved in the browser (`localStorage` `robotapp_warm_kinds`, `lib/warmKinds.ts`) and sent as `kinds`; one card per ticked kind shows the result.
+  A robot whose skill is older than 2026-12-02 ignores `kinds` and warms the three old kinds.
 - `pool.tidy_connections(items)` (pure) merges a site's AI connections into one per kind (vlm / visionserve /
   whisper, servers deduplicated, the existing id's servers first). Preview script:
   `kaair_real_capture/server_pool_20261016/tidy_preview.py <site>…`. Test against the real servers (a dead
