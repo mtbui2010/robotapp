@@ -191,7 +191,7 @@ interface WarmKind {
   servers: { connection: string; idx: number; label: string; primary: boolean; ok: boolean; sec: number; error: string }[]
 }
 // The small square-ish buttons of the picker rows (add / edit / delete / warm up): an icon, the meaning is in title + aria-label.
-const ICON_BTN = 'px-2 py-1 text-xs rounded leading-none whitespace-nowrap'
+const ICON_BTN = 'px-2 py-1 text-xs rounded leading-none whitespace-nowrap shrink-0'   // icon buttons keep their size; the select next to them shrinks
 
 export default function DevicePanel({ onClientsChange, onAgentConnect, onActiveChange, onFleetChosen, switchRef, marks }: Props) {
   const [clients, setClients]   = useState<ClientEntry[]>([])
@@ -897,10 +897,10 @@ export default function DevicePanel({ onClientsChange, onAgentConnect, onActiveC
 
       {/* Robot Agent — multi-robot picker */}
       <div className="flex flex-col gap-1.5 pb-3 border-b border-gray-200">
-        <div className="flex items-center gap-2">
-          <span className="text-xs font-medium text-gray-700">Robot Agent</span>
+        <div className="flex items-center gap-2 min-w-0">{/* min-w-0: the row may shrink with the panel instead of pushing the address out */}
+          <span className="text-xs font-medium text-gray-700 shrink-0">Robot Agent</span>
           {agentStatus && (
-            <span className={`text-[10px] px-1.5 py-0.5 rounded border ${
+            <span title={agentStatus.ok ? '' : (agentStatus.error ?? '')} className={`text-[10px] px-1.5 py-0.5 rounded border whitespace-nowrap truncate min-w-0 ${
               agentStatus.ok
                 ? 'bg-green-50 text-green-700 border-green-200'
                 : 'bg-red-50 text-red-600 border-red-200'
@@ -909,7 +909,7 @@ export default function DevicePanel({ onClientsChange, onAgentConnect, onActiveC
             </span>
           )}
           {activeRobot && (
-            <span className="ml-auto text-[10px] text-gray-500 font-mono truncate max-w-[260px]"
+            <span className="ml-auto text-[10px] text-gray-500 font-mono truncate min-w-0 flex-1 text-right"
               title={robots.find(r => r.name === activeRobot)?.url ?? ''}>
               {robots.find(r => r.name === activeRobot)?.url ?? ''}
             </span>
@@ -939,7 +939,7 @@ export default function DevicePanel({ onClientsChange, onAgentConnect, onActiveC
             }}
             disabled={robots.length === 0 && fl.fleets.length === 0}
             aria-label="robot or fleet"
-            className="flex-1 bg-white border border-gray-200 text-gray-800 rounded px-2 py-1.5 text-xs disabled:opacity-50"
+            className="flex-1 min-w-0 bg-white border border-gray-200 text-gray-800 rounded px-2 py-1.5 text-xs disabled:opacity-50"
           >
             {robots.length === 0 && <option value="">(no robots — click Add)</option>}
             {(['Robots', 'Fleets'] as const).map(g => {
