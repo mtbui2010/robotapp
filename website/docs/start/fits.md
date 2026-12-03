@@ -8,9 +8,9 @@ robotapp is the browser dashboard of the robot stack. It sits in the PEOPLE bloc
     - What is special about the design, with file and line.
     - A reading order for this site.
 
-## The four blocks
+## The blocks
 
-The stack has four blocks: PEOPLE (`robotapp`, `robot_fleet`), CORE (`robot_agent`, `embodiplan`), ROBOTS (`kcare_robot`, `kcare_sim`, `symbolic_robot`, `robot_teleop`) and AI SERVERS. The full picture is on the shared map: [The four blocks](https://mtbui2010.github.io/robot_agent/start/map/).
+The stack has five blocks: PEOPLE (`robotapp`, `robot_fleet`, `robot_teleop`), BRAIN (`robot_agent`, `embodiplan`, and the AI servers), ROBOT REPOS (`kcare_robot`, `aiworker_robot`, `symbolic_robot`), BODY (`robot_body`) and WORLD (the real robot over ROS 2, or a simulator). The simulator that was once the repo `kcare_sim` is now the `sim/` part of `kcare_robot`. The full picture is on the shared map: [The map](https://mtbui2010.github.io/robot_agent/start/map/).
 
 **robotapp does this:** it shows a robot's cameras, map and plan in a web page, and it sends the robot a task, a plan or a stop.
 
@@ -60,4 +60,4 @@ Line numbers are at the time of writing (2026-12-02), read from the working tree
 5. [Backend coupling](../reference/backend-coupling.md): what the dashboard knows about the backend.
 6. [Glossary](../reference/glossary.md): short words, one line each.
 
-Back to the shared map: [The four blocks](https://mtbui2010.github.io/robot_agent/start/map/).
+Back to the shared map: [The map](https://mtbui2010.github.io/robot_agent/start/map/).
