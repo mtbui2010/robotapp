@@ -2,6 +2,8 @@
 
 **A browser dashboard for any `robot_agent` backend: give the robot a task, watch every step, and stop it at any time.**
 
+In the [robot as a body](https://mtbui2010.github.io/robot_agent/start/body/#senses), this repo is the **senses and voice**: [where robotapp fits](start/fits.md), and the [two ways to command](guides/two-ways.md) from it.
+
 robotapp is a set of static web files. In the browser it sends a task (text or a written plan) to one backend URL, and it turns the backend's answers, event stream and camera frames into panels: chat, plan steps, cameras, a map and a recorder. It holds no robot data of its own, so one copy serves any robot that runs `robot_agent`. The backend is described on the [robot_agent site](https://mtbui2010.github.io/robot_agent/).
 
 ## The panels
@@ -52,6 +54,7 @@ Everything here was checked at commit `4a810a3717ab`, on one offline Linux works
 ## Not yet
 
 - No browser: nothing visual was seen, and there are no screenshots.
+- The module pages describe commit `4a810a3717ab`. Later features (the Fleet view, one session per robot in a tab, the repeat question, plan sequences) have no module page yet.
 - No backend: no HTTP or WebSocket call was made.
 - No robot: every guide says "checked in code, not run against a robot".
 - No `next build` or `make smoke`: they write build folders.

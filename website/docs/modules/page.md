@@ -274,7 +274,7 @@ Stop does five things: turn off repeating, silence the nudge, set the stop flag 
 
 ## Repeat
 
-Repeat applies to Structured runs. `repeatRef` holds `remaining` (can be `Infinity`), `continueOnError` and `active`. At `done` or `error` the page subtracts one. If `active` is still true, `remaining` is above zero, and the run succeeded (status `success` or `planned`, or `success` true on older events) or `continueOnError` is set, it calls `fire()` again after `setTimeout(..., 0)`. Otherwise it sets `active` false and `running` false. `trial` counts the iterations. Stop and reset set `active` false.
+Changed after the pin: `continueOnError` is now a policy `ask` / `stop` / `continue` (`frontend/lib/repeatPolicy.ts`). At the pin it worked like this. Repeat applies to Structured runs. `repeatRef` holds `remaining` (can be `Infinity`), `continueOnError` and `active`. At `done` or `error` the page subtracts one. If `active` is still true, `remaining` is above zero, and the run succeeded (status `success` or `planned`, or `success` true on older events) or `continueOnError` is set, it calls `fire()` again after `setTimeout(..., 0)`. Otherwise it sets `active` false and `running` false. `trial` counts the iterations. Stop and reset set `active` false.
 
 ## Data capture on the browser side
 

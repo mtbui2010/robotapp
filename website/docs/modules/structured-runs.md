@@ -95,9 +95,9 @@ The list is stored under `robotapp_presets_structured` and shown sorted by name 
 | log `runs` | `all` or `failed only` | `failed only` | `robotapp_log_all` (`'1'` = all) |
 | repeat mode | `×1`, `×N`, `∞` | `×1` | `robotapp_repeat_mode` (`once`, `n`, `forever`) |
 | repeat N | integer, at least 1 | 2 | `robotapp_repeat_n` |
-| `keep on error` | on / off, shown for `×N` and `∞` | off | `robotapp_repeat_continue_on_error` |
+| after-run choice (changed after the pin; replaces `keep on error`) | `?` ask, `⏹` stop, `▶` continue, shown for `×N` and `∞` | `?` ask | `robotapp_repeat_on_fail` |
 
-"Failed only" keeps the runs that failed: a step that returned `isdone` false, an error, or a symbolic violation (the tooltip text in the code). The repeat count passed to `page.tsx` is `1`, `Infinity` or `max(1, N)`. While a repeat runs, a counter `trial` or `trial/N` shows next to the select. With `keep on error` off, the loop stops at the first failed run.
+"Failed only" keeps the runs that failed: a step that returned `isdone` false, an error, or a symbolic violation (the tooltip text in the code). The repeat count passed to `page.tsx` is `1`, `Infinity` or `max(1, N)`. While a repeat runs, a counter `trial` or `trial/N` shows next to the select. At the pin a checkbox `keep on error` decided what happened after a failure. Since then a three-way choice replaces it (`frontend/lib/repeatPolicy.ts`), and `ask`, the default, pauses after every run that is not the last. The code quoted under Output is the code at the pin.
 
 The `rec screen` checkbox asks `page.tsx` to record the screen while the plan runs and to download a `.webm` when it ends. `RecordAudioToggles` is the `⋯` button next to it: it sets whether the recording carries sound, from which source, and runs a 9 s self-test. A small dot on it is green when the last recording had sound and amber when it did not. The red `⏺` button starts and stops a recording by hand. Browser storage keys of the sound options are in [browser storage](../reference/browser-storage.md).
 

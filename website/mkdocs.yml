@@ -61,6 +61,7 @@ markdown_extensions:
 
 extra_css:
   - assets/extra.css
+  - assets/fixed-diagram.css
 extra_javascript:
   - assets/mathjax.js
   - https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js
@@ -69,6 +70,7 @@ nav:
   - Home: index.md
   - Start:
       - Where robotapp fits: start/fits.md
+      - Two ways to command: guides/two-ways.md
   - Where robotapp sits: overview.md
   - Getting started: getting-started.md
   - Guides:

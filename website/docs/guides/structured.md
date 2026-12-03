@@ -12,8 +12,8 @@ A [structured run](../reference/glossary.md#structured-run) sends your plan text
 
 1. Connect to a robot ([Connect](connect.md)).
 2. In the Agent panel (top of the main area) click cell 1 or cell 2. The cell with the blue border is the active one. Only two cells are drawn (cell 1 has the placeholder `find::apple`, `navigate::kitchen`, `pick::cup`).
-3. Write one step per line. `⤢` opens a larger editor; closing it keeps your edits.
-4. Set the options in the capture row:
+3. Write one step per line. A line that is only `---` splits the cell into plans that wait for your click ([Two ways to command](two-ways.md#mode-step)). `⤢` opens a larger editor; closing it keeps your edits.
+4. Set the options in the capture row (`save in` and `runs` are behind the `▾` next to `log`):
 
     | control | default |
     |---|---|
@@ -21,7 +21,7 @@ A [structured run](../reference/glossary.md#structured-run) sends your plan text
     | `save in` | `frontend` (browser download) or `backend` (a folder on the server); default `frontend` |
     | `runs` | `failed only` (or `all`) |
     | repeat | `×1`; also `×N` (N at least 1, default 2) and `∞` |
-    | `keep on error` (for `×N` and `∞`) | off: the loop stops at the first failed run |
+    | after-run choice (for `×N` and `∞`) | `?` ask me after every run (default); `⏹` stop at the first failure; `▶` always continue |
     | `rec screen` | off |
 
 5. Press Run, or Ctrl+Enter inside a cell. Only the **active cell** is sent. If a cell holds more than 3 lines with `::`, an amber badge `N steps` warns that lines below the fold also run.
@@ -50,7 +50,7 @@ The select `Presets` loads a saved plan into the active cell. The `⋯` menu has
 | a button left no data log | button runs have logging off | run the plan from the Agent panel |
 | `Robot unreachable — connect a robot to load buttons.` | the button list call failed | connect a robot ([Connect](connect.md)) |
 | presets missing on another computer | presets are in browser storage | Export and Import |
-| the loop stopped after one failure | `keep on error` is off | tick it for `×N` or `∞` |
+| the loop waits after each run | the after-run choice is `?` (ask) | answer Continue or Stop, or pick `▶` or `⏹` |
 | cell 3 or 4 never shows | only two cells are drawn | use cells 1 and 2, or presets |
 
 More: [structured runs and buttons](../modules/structured-runs.md), [plan view](../modules/plan-view.md), [page](../modules/page.md).

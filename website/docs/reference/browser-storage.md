@@ -54,7 +54,7 @@ The robot choice works the same way in `lib/api.ts:55-77` (it does not use `tabP
 | `robotapp_log_all` | `1` every run, `0` failed runs only | `0` | `AgentPanel.tsx:12`, `188`; `app/page.tsx:779` |
 | `robotapp_repeat_mode` | `once`, `n` or `forever` | `once` | `AgentPanel.tsx:13`, `189-190` |
 | `robotapp_repeat_n` | integer of 1 or more | `2` | `AgentPanel.tsx:14`, `191-192` |
-| `robotapp_repeat_continue_on_error` | `1` or `0` | `0` | `AgentPanel.tsx:15`, `193` |
+| `robotapp_repeat_continue_on_error` | `1` or `0`; old key, now only read once to migrate to `robotapp_repeat_on_fail` (`ask`, `stop`, `continue`) | `0` | `AgentPanel.tsx:15`, `193` at the pin |
 | `robotapp_presets_structured` | JSON `[{name, text}]`, saved Structured presets | `[]` | `AgentPanel.tsx:16`, `20-26` |
 | `robotapp_button_group` | id of the open shortcut-button group; `-` means none open | the first group with buttons | `ButtonPanel.tsx:6`, `99-106`; `lib/buttonGroups.ts:8`, `25-28` |
 | `robotapp_buttons` | legacy: buttons used to live here; pushed once to the backend when the backend has none, then deleted | none | `ButtonPanel.tsx:10`, `29`, `77` |

@@ -22,7 +22,7 @@ Why it is built like this: with `localStorage` only, choosing English in one tab
 
 1. Add both robots in the Devices panel of any tab ([Connect](connect.md)).
 2. In tab 1 pick robot A. In tab 2 pick robot B. Each tab now calls its own robot.
-3. Look at the badge `🤖 <name>` on the tab row of each tab. Hover it: it shows the robot, the site, the URL and the host.
+3. Look at the drop-down `🤖 <name>` on the tab row of each tab. Hover it: it shows the robot, the site, the URL and the host.
 4. Give each tab its own tasks. Cancel in a tab calls `POST /agent/cancel` on **that tab's** robot.
 
 ## The badge and the mismatch warning
